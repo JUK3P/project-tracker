@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Everglade | Project Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="dashboard">
+
+        <header class="topbar">
+            <div class="brand">
+                <img src="../Images/everglade-logo.png"
+                     alt="Everglade Web Studio"
+                     class="header-logo">
+                <span class="status">
+                    <span class="status-dot"></span>
+                    PRIVATE WORKSPACE
+                </span>
+            </div>
+        </header>
+
+        <main>
+
+            <section class="welcome">
+                <p class="eyebrow">WELCOME BACK JULIAN</p>
+                <h1>Project <span>Tracker.</span></h1>
+                <p class="subtitle">
+                    Manage clients, monitor progress, and keep
+                    every project organized.
+                </p>
+            </section>
+
+            <section class="overview">
+                <div class="section-heading">
+                    <div>
+                        <h2>Overview</h2>
+                        <p>Your business at a glance.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <p>Total Projects</p>
+                        <h3 id="total-projects">0</h3>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>In Progress</p>
+                        <h3 id="active-projects">0</h3>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Awaiting Review</p>
+                        <h3 id="review-projects">0</h3>
+                    </div>
+
+                    <div class="stat-card">
+                        <p>Completed</p>
+                        <h3 id="completed-projects">0</h3>
+                    </div>
+                </div>
+
+<div class="modal-overlay" id="project-modal">
+    <div class="modal">
+
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">PROJECT MANAGEMENT</p>
+                <h2>New <span>Project.</span></h2>
+            </div>
+
+            <button type="button" class="close-modal" id="close-modal">&times;</button>
+        </div>
+
+        <form id="project-form">
+
+            <div class="form-group">
+                <label for="project-name">Project Name</label>
+                <input type="text" id="project-name" placeholder="e.g. Business Website" required>
+            </div>
+
+            <div class="form-group">
+                <label for="client-name">Client Name</label>
+                <input type="text" id="client-name" placeholder="Enter client name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="client-email">Client Email</label>
+                <input type="email" id="client-email" placeholder="client@example.com">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="project-package">Package</label>
+                    <select id="project-package" required>
+                        <option value="">Select package</option>
+                        <option value="Starter">Starter</option>
+                        <option value="Professional">Professional</option>
+                        <option value="Premium">Premium</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="project-status">Status</label>
+                    <select id="project-status" required>
+                        <option value="Not Started">Not Started</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Review">Review</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="project-deadline">Deadline</label>
+                <input type="date" id="project-deadline">
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="cancel-btn" id="cancel-project">Cancel</button>
+                <button type="submit" class="save-btn">Add Project</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+            </section>
+<!-- PROJECT FOLDERS -->
+
+<section class="folders-section">
+
+    <div class="section-header">
+        <div>
+            <h2>Project <span>Folders</span></h2>
+            <p>Organize your client projects.</p>
+        </div>
+
+        <button id="add-folder-btn" class="add-project-btn">
+            + New Folder
+        </button>
+    </div>
+
+    <div class="folders-container" id="folders-container">
+    </div>
+
+</section>
+            <section class="projects-section">
+<!-- PROJECT SEARCH AND FILTERS -->
+
+<div class="project-toolbar">
+
+    <div class="project-search">
+        <span>⌕</span>
+        <input
+            type="search"
+            id="project-search"
+            placeholder="Search projects or clients..."
+        >
+    </div>
+
+    <div class="project-filter">
+        <select id="project-status-filter">
+            <option value="all">All Statuses</option>
+            <option value="Not Started">Not Started</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Review">Review</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+
+</div>
+                <div class="section-heading">
+                    <div>
+                        <h2>Your Projects</h2>
+                        <p>Keep track of all your client work.</p>
+                    </div>
+
+                    <button id="add-project-btn">
+                        + New Project
+                    </button>
+                </div>
+
+                <div id="projects-container">
+                    <div class="empty-state">
+                        <h3>No projects yet</h3>
+                        <p>Your client projects will appear here.</p>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <p>EVERGLADE WEB STUDIO © 2026</p>
+            <p>PROJECT TRACKER v1.0</p>
+        </footer>
+
+    </div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+
+<div class="modal-overlay" id="delete-modal">
+    <div class="delete-modal">
+
+        <div class="delete-icon">!</div>
+
+        <h2>Delete <span>Project?</span></h2>
+
+        <p>
+            Are you sure you want to delete this project?
+            This action cannot be undone.
+        </p>
+
+        <div class="delete-modal-actions">
+            <button type="button" id="cancel-delete">
+                Cancel
+            </button>
+
+            <button type="button" id="confirm-delete">
+                Delete Project
+            </button>
+        </div>
+
+    </div>
+</div>
+<!-- NEW FOLDER MODAL -->
+
+<div class="modal-overlay" id="folder-modal">
+    <div class="project-modal">
+
+        <div class="modal-header">
+            <div>
+                <h2>New <span>Folder</span></h2>
+                <p>Create a folder to organize your projects.</p>
+            </div>
+
+            <button type="button" id="close-folder-modal">×</button>
+        </div>
+
+        <form id="folder-form">
+
+            <div class="form-group">
+                <label for="folder-name">Folder Name</label>
+                <input
+                    type="text"
+                    id="folder-name"
+                    placeholder="e.g. Active Clients"
+                    required
+                    maxlength="30"
+                >
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="cancel-folder">Cancel</button>
+                <button type="submit" class="save-btn">Create Folder</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+<!-- DELETE FOLDER CONFIRMATION MODAL -->
+
+<div class="modal-overlay" id="folder-delete-modal">
+    <div class="delete-modal">
+
+        <div class="delete-icon">!</div>
+
+        <h2>Delete <span>Folder?</span></h2>
+
+        <p>
+            Are you sure you want to delete this folder?
+            Your projects will be moved to Unassigned.
+        </p>
+
+        <div class="delete-modal-actions">
+            <button type="button" id="cancel-folder-delete">
+                Cancel
+            </button>
+
+            <button type="button" id="confirm-folder-delete">
+                Delete Folder
+            </button>
+        </div>
+
+    </div>
+</div>
+<!-- RENAME FOLDER MODAL -->
+
+<div class="modal-overlay" id="rename-folder-modal">
+    <div class="project-modal">
+
+        <div class="modal-header">
+            <div>
+                <h2>Rename <span>Folder.</span></h2>
+                <p>Give this folder a new name.</p>
+            </div>
+
+            <button type="button" id="close-rename-folder">×</button>
+        </div>
+
+        <form id="rename-folder-form">
+
+            <div class="form-group">
+                <label for="rename-folder-name">Folder Name</label>
+                <input
+                    type="text"
+                    id="rename-folder-name"
+                    placeholder="Enter a new folder name"
+                    maxlength="30"
+                    required
+                >
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="cancel-rename-folder">
+                    Cancel
+                </button>
+
+                <button type="submit" class="save-btn">
+                    Save Changes
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- PROJECT DETAILS MODAL -->
+
+<div class="modal-overlay" id="project-details-modal">
+    <div class="modal details-modal">
+
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">PROJECT WORKSPACE</p>
+                <h2 id="details-project-title">Project <span>Details.</span></h2>
+            </div>
+
+            <button type="button" class="close-modal" id="close-details-modal">&times;</button>
+        </div>
+
+        <!-- PROJECT INFORMATION -->
+        <div class="details-section">
+            <h3>Project Information</h3>
+            <div class="details-info-grid" id="details-info">
+                <!-- Filled by JavaScript -->
+            </div>
+        </div>
+
+        <!-- PROJECT NOTES -->
+        <div class="details-section">
+            <h3>Project Notes</h3>
+            <p class="details-description">Keep important client requests and project information here.</p>
+
+            <textarea
+                id="project-notes"
+                class="details-textarea"
+                placeholder="Write your project notes here..."
+                rows="5"
+            ></textarea>
+
+            <button type="button" id="save-project-notes" class="details-save-btn">
+                Save Notes
+            </button>
+        </div>
+
+        <!-- PROGRESS UPDATES -->
+        <div class="details-section">
+            <h3>Progress Updates</h3>
+            <p class="details-description">Record milestones and keep track of your work.</p>
+
+            <form id="progress-form">
+                <textarea
+                    id="progress-update"
+                    class="details-textarea"
+                    placeholder="What progress have you made?"
+                    rows="3"
+                    required
+                ></textarea>
+
+                <button type="submit" class="details-save-btn">
+                    + Add Update
+                </button>
+            </form>
+        </div>
+
+        <!-- UPDATE HISTORY -->
+        <div class="details-section">
+            <h3>Progress History</h3>
+            <div id="progress-history">
+                <p class="details-empty">No progress updates yet.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
