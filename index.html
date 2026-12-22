@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" href="https://juk3p.github.io/evergladewebstudio.io/favicon.png">
     <link rel="apple-touch-icon" href="https://juk3p.github.io/evergladewebstudio.io/apple-touch-icon.png">
 
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body>
@@ -26,6 +26,13 @@
                     <span class="status-dot"></span>
                     PRIVATE WORKSPACE
                 </span>
+            </div>
+
+            <div class="sync-bar" id="sync-bar">
+                <span class="sync-message" id="sync-message" role="status" aria-live="polite">Portal sync off</span>
+                <button type="button" class="sync-btn" id="sync-signin-btn">Sign In to Sync</button>
+                <button type="button" class="sync-btn" id="sync-now-btn" hidden>Sync Now</button>
+                <button type="button" class="sync-btn sync-btn-ghost" id="sync-signout-btn" hidden>Sign Out</button>
             </div>
         </header>
 
@@ -410,7 +417,46 @@
     </div>
 </div>
 
-    <script src="script.js"></script>
+<!-- CLIENT PORTAL SYNC MODAL -->
+
+<div class="modal-overlay" id="sync-modal">
+    <div class="modal sync-modal-card">
+
+        <div class="modal-header">
+            <div>
+                <p class="eyebrow">CLIENT PORTAL SYNC</p>
+                <h2>Sign In to <span>Sync.</span></h2>
+                <p>Use the same Firebase account as the Control Center. Changes you save while signed in go to the client portal.</p>
+            </div>
+
+            <button type="button" class="close-modal" id="close-sync-modal" aria-label="Close sign-in dialog">&times;</button>
+        </div>
+
+        <form id="sync-login-form" novalidate>
+
+            <div class="form-group">
+                <label for="sync-email">Email</label>
+                <input type="email" id="sync-email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sync-password">Password</label>
+                <input type="password" id="sync-password" autocomplete="current-password" placeholder="Your password" required>
+            </div>
+
+            <p class="sync-error" id="sync-login-error" role="alert" hidden></p>
+
+            <div class="modal-actions">
+                <button type="button" class="cancel-btn" id="cancel-sync-login">Cancel</button>
+                <button type="submit" class="save-btn">Sign In</button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+    <script src="script.js?v=2"></script>
 
 </body>
 </html>

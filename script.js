@@ -297,6 +297,11 @@ projectForm.addEventListener("submit", function(event) {
         deadline: document.getElementById("project-deadline").value
     };
 
+    const previousProject = editingProjectId !== null
+        ? projects.find(project => project.id === editingProjectId)
+        : null;
+    const previousEmail = previousProject ? previousProject.email : "";
+
     if (editingProjectId !== null) {
         projects = projects.map(project =>
             project.id === editingProjectId
@@ -321,6 +326,8 @@ projectForm.addEventListener("submit", function(event) {
 
     editingProjectId = null;
     closeModal();
+
+    syncProjectEmails([previousEmail, projectData.email]);
 });
 
 // EDIT PROJECT
@@ -366,6 +373,11 @@ function cancelDelete() {
 function confirmDelete() {
     if (projectToDelete === null) return;
 
+    const deletedProject = projects.find(
+        project => project.id === projectToDelete
+    );
+    const deletedEmail = deletedProject ? deletedProject.email : "";
+
     projects = projects.filter(
         project => project.id !== projectToDelete
     );
@@ -373,6 +385,8 @@ function confirmDelete() {
     saveProjects();
     renderProjects();
     cancelDelete();
+
+    syncProjectEmails([deletedEmail]);
 }
 
 cancelDeleteBtn.addEventListener("click", cancelDelete);
@@ -822,3 +836,312 @@ function prefillProjectFromUrl() {
 }
 
 prefillProjectFromUrl();
+
+/* =====================================
+   CLIENT PORTAL SYNC (Firebase)
+   Writes each client's public project status to Firestore
+   collection "clientProjects", keyed by the client email.
+   The Everglade client portal reads the same document when
+   that client signs in.
+===================================== */
+
+const SYNC_FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAfgVjED5cDZFttjZXzgC5d6-c_BtaqnKI",
+    authDomain: "everglade-client-portal.firebaseapp.com",
+    projectId: "everglade-client-portal",
+    storageBucket: "everglade-client-portal.firebasestorage.app",
+    messagingSenderId: "917902138649",
+    appId: "1:917902138649:web:07bb59c1bbdb084cd6b988"
+};
+
+const SYNC_SDK = "https://www.gstatic.com/firebasejs/10.12.5";
+const PROJECTS_COLLECTION = "clientProjects";
+const SYNC_EMAIL_RE = /^\S+@\S+\.\S+$/;
+
+const syncModal = document.getElementById("sync-modal");
+const syncMessage = document.getElementById("sync-message");
+const syncSignInBtn = document.getElementById("sync-signin-btn");
+const syncNowBtn = document.getElementById("sync-now-btn");
+const syncSignOutBtn = document.getElementById("sync-signout-btn");
+const syncLoginForm = document.getElementById("sync-login-form");
+const syncEmailInput = document.getElementById("sync-email");
+const syncPasswordInput = document.getElementById("sync-password");
+const syncLoginError = document.getElementById("sync-login-error");
+const closeSyncModalBtn = document.getElementById("close-sync-modal");
+const cancelSyncLoginBtn = document.getElementById("cancel-sync-login");
+
+let cloudUser = null;
+let syncFbPromise = null;
+let syncChain = Promise.resolve();
+
+function normalizeClientEmail(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
+function setSyncMessage(text, tone) {
+    if (!syncMessage) return;
+    syncMessage.textContent = text || "";
+    syncMessage.classList.toggle("is-on", tone === "on");
+    syncMessage.classList.toggle("is-error", tone === "error");
+}
+
+function renderSyncUi() {
+    const signedIn = !!cloudUser;
+    if (syncSignInBtn) syncSignInBtn.hidden = signedIn;
+    if (syncNowBtn) syncNowBtn.hidden = !signedIn;
+    if (syncSignOutBtn) syncSignOutBtn.hidden = !signedIn;
+    if (signedIn) {
+        setSyncMessage("Portal sync on · " + (cloudUser.email || "signed in"), "on");
+    } else {
+        setSyncMessage("Portal sync off");
+    }
+}
+
+function loadSyncFirebase() {
+    if (syncFbPromise) return syncFbPromise;
+    syncFbPromise = (async () => {
+        const [appMod, authMod, dbMod] = await Promise.all([
+            import(SYNC_SDK + "/firebase-app.js"),
+            import(SYNC_SDK + "/firebase-auth.js"),
+            import(SYNC_SDK + "/firebase-firestore.js")
+        ]);
+        const app = appMod.initializeApp(SYNC_FIREBASE_CONFIG);
+        return {
+            app,
+            auth: authMod.getAuth(app),
+            db: dbMod.getFirestore(app),
+            authMod,
+            dbMod
+        };
+    })();
+    syncFbPromise.catch(() => { syncFbPromise = null; });
+    return syncFbPromise;
+}
+
+function friendlySyncAuthError(err) {
+    const code = err && err.code ? err.code : "";
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password" ||
+        code === "auth/user-not-found" || code === "auth/invalid-login-credentials") {
+        return "Email or password is not correct.";
+    }
+    if (code === "auth/invalid-email") return "Type a valid email address.";
+    if (code === "auth/too-many-requests") return "Too many tries. Wait a few minutes and try again.";
+    if (code === "auth/network-request-failed") return "Check your internet connection and try again.";
+    if (code === "auth/unauthorized-domain") {
+        return "This web address is not allowed for sign-in. Add it in Firebase Console → Authentication → Settings → Authorized domains.";
+    }
+    if (code === "auth/operation-not-allowed" || code === "auth/configuration-not-found") {
+        return "Email sign-in is not turned on yet.";
+    }
+    return "Could not sign in right now. Check your internet connection and try again.";
+}
+
+function showSyncLoginError(message) {
+    if (!syncLoginError) return;
+    syncLoginError.textContent = message || "";
+    syncLoginError.hidden = !message;
+}
+
+function openSyncModal() {
+    if (!syncModal) return;
+    showSyncLoginError("");
+    syncModal.classList.add("active");
+    if (syncEmailInput) syncEmailInput.focus();
+}
+
+function closeSyncModal() {
+    if (!syncModal) return;
+    syncModal.classList.remove("active");
+    if (syncLoginForm) syncLoginForm.reset();
+    showSyncLoginError("");
+}
+
+function setCloudUser(user) {
+    const previousUid = cloudUser ? cloudUser.uid : null;
+    const nextUid = user ? user.uid : null;
+    cloudUser = user || null;
+    if (previousUid !== nextUid) renderSyncUi();
+}
+
+function publicProject(project) {
+    return {
+        id: String(project.id),
+        name: project.name || "",
+        client: project.client || "",
+        package: project.package || "",
+        status: project.status || "Not Started",
+        deadline: project.deadline || ""
+    };
+}
+
+async function writeClientProjects(email) {
+    if (!cloudUser || !email) return;
+    const fb = await loadSyncFirebase();
+    const ref = fb.dbMod.doc(fb.db, PROJECTS_COLLECTION, email);
+    const list = projects
+        .filter(project => normalizeClientEmail(project.email) === email)
+        .map(publicProject);
+
+    if (list.length === 0) {
+        await fb.dbMod.deleteDoc(ref);
+        return;
+    }
+
+    await fb.dbMod.setDoc(ref, {
+        email: email,
+        projects: list,
+        updatedAt: fb.dbMod.serverTimestamp()
+    });
+}
+
+function syncFailureMessage(err) {
+    if (err && err.code === "permission-denied") {
+        return "Firestore blocked the sync. Add the clientProjects rule in Firebase Console.";
+    }
+    return "Could not sync to the client portal. Check your internet connection.";
+}
+
+function processSyncJob(emails, doneMessage) {
+    if (!cloudUser) return;
+    const clean = emails.filter(Boolean);
+    if (!clean.length) return;
+
+    syncChain = syncChain.then(async () => {
+        if (!cloudUser) return;
+        for (const email of clean) {
+            await writeClientProjects(email);
+        }
+        if (doneMessage) setSyncMessage(doneMessage, "on");
+    }).catch(err => {
+        console.error("Client portal sync failed:", err);
+        setSyncMessage(syncFailureMessage(err), "error");
+    });
+}
+
+function syncProjectEmails(emails) {
+    const clean = Array.from(new Set(
+        (emails || []).map(normalizeClientEmail).filter(Boolean)
+    ));
+
+    if (!clean.length) {
+        if (cloudUser) {
+            setSyncMessage("Add a client email to sync this project to the portal.", "error");
+        }
+        return;
+    }
+
+    if (!cloudUser) return;
+
+    processSyncJob(
+        clean,
+        "Synced to client portal · " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    );
+}
+
+function syncAllProjects() {
+    if (!cloudUser) return;
+
+    const emails = Array.from(new Set(
+        projects.map(project => normalizeClientEmail(project.email)).filter(Boolean)
+    ));
+
+    if (!emails.length) {
+        setSyncMessage("No projects with a client email to sync yet.");
+        return;
+    }
+
+    setSyncMessage("Syncing " + emails.length + (emails.length === 1 ? " client…" : " clients…"), "on");
+    processSyncJob(
+        emails,
+        "Synced " + emails.length + (emails.length === 1 ? " client" : " clients") +
+            " to the portal · " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    );
+}
+
+if (syncSignInBtn) syncSignInBtn.addEventListener("click", openSyncModal);
+if (syncNowBtn) syncNowBtn.addEventListener("click", syncAllProjects);
+if (closeSyncModalBtn) closeSyncModalBtn.addEventListener("click", closeSyncModal);
+if (cancelSyncLoginBtn) cancelSyncLoginBtn.addEventListener("click", closeSyncModal);
+if (syncModal) {
+    syncModal.addEventListener("click", function(event) {
+        if (event.target === syncModal) closeSyncModal();
+    });
+}
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape" && syncModal && syncModal.classList.contains("active")) {
+        closeSyncModal();
+    }
+});
+
+if (syncLoginForm) {
+    syncLoginForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        const email = syncEmailInput ? syncEmailInput.value.trim() : "";
+        const pass = syncPasswordInput ? syncPasswordInput.value : "";
+        const submitBtn = syncLoginForm.querySelector('button[type="submit"]');
+
+        if (!SYNC_EMAIL_RE.test(email)) {
+            showSyncLoginError("Type your email address.");
+            if (syncEmailInput) syncEmailInput.focus();
+            return;
+        }
+        if (!pass) {
+            showSyncLoginError("Type your password.");
+            if (syncPasswordInput) syncPasswordInput.focus();
+            return;
+        }
+
+        showSyncLoginError("");
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Signing in…";
+        }
+
+        try {
+            const fb = await loadSyncFirebase();
+            const cred = await fb.authMod.signInWithEmailAndPassword(fb.auth, email, pass);
+            if (syncPasswordInput) syncPasswordInput.value = "";
+            closeSyncModal();
+            setCloudUser(cred.user);
+            syncAllProjects();
+        } catch (err) {
+            console.warn("Portal sync sign-in failed:", err && err.code);
+            showSyncLoginError(friendlySyncAuthError(err));
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Sign In";
+            }
+        }
+    });
+}
+
+if (syncSignOutBtn) {
+    syncSignOutBtn.addEventListener("click", async function() {
+        try {
+            const fb = await loadSyncFirebase();
+            await fb.authMod.signOut(fb.auth);
+        } catch (err) { /* ignore */ }
+        cloudUser = null;
+        renderSyncUi();
+    });
+}
+
+renderSyncUi();
+
+(async function startPortalSync() {
+    try {
+        const fb = await loadSyncFirebase();
+        fb.authMod.onAuthStateChanged(fb.auth, function(user) {
+            if (user) {
+                setCloudUser(user);
+            } else {
+                setCloudUser(null);
+            }
+        });
+    } catch (err) {
+        console.error("Portal sync could not start:", err);
+        renderSyncUi();
+    }
+})();

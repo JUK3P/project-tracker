@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// Everglade Web Studio — Firestore rules
+//
+// These rules cover the collections used by the Everglade tools:
+//   clients/{uid}          Client portal records (read by the signed-in client)
+//   revenue/{uid}          Revenue Tracker goals (read and written by its owner)
+//   clientProjects/{email} Project Tracker status (read by the client, written by Julian)
+//
+// IMPORTANT: If your Firebase Console already has other rules or collections,
+// do not replace them with this file. Add only the clientProjects block from
+// this file to your existing rules. See FIRESTORE_SETUP.md.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email == "julian.kepner@icloud.com";
+    }
+
+    // Client portal records. A client can read only their own record.
+    // Julian can read and write client records.
+    match /clients/{uid} {
+      allow read: if isOwner() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if isOwner();
+    }
+
+    // Revenue Tracker. Each signed-in user can read and write only their own goals.
+    match /revenue/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Project Tracker -> client portal.
+    // The document ID is the client's email in lowercase (for example
+    // "client@example.com"). Julian can write it. A client can read only
+    // the document that matches the email on their own login.
+    match /clientProjects/{email} {
+      allow read: if isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == email;
+
+      allow write: if isOwner();
+    }
+
+    // Everything else is blocked.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

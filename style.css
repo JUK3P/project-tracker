@@ -67,6 +67,8 @@ body::before {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 20px;
     padding: 28px 0;
     border-bottom: 1px solid var(--border);
 }
@@ -74,8 +76,8 @@ body::before {
 .brand {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
+    justify-content: flex-start;
+    width: auto;
     gap: 20px;
 }
 
@@ -1053,6 +1055,94 @@ footer {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* CLIENT PORTAL SYNC */
+
+.sync-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+}
+
+.sync-message {
+    color: var(--gray);
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: 0.2px;
+}
+
+.sync-message.is-on {
+    color: var(--green-light);
+}
+
+.sync-message.is-error {
+    color: #FCA5A5;
+}
+
+.sync-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 100px;
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--green-light);
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.sync-btn:hover,
+.sync-btn:focus-visible {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--green-light);
+    color: var(--white);
+    transform: translateY(-1px);
+    outline: none;
+}
+
+.sync-btn-ghost {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--gray);
+}
+
+.sync-btn-ghost:hover,
+.sync-btn-ghost:focus-visible {
+    background: rgba(16, 185, 129, 0.08);
+    border-color: var(--border-strong);
+    color: var(--white);
+}
+
+.sync-btn[hidden] {
+    display: none;
+}
+
+.sync-modal-card {
+    max-width: 460px;
+}
+
+.sync-modal-card .modal-header p {
+    margin-top: 8px;
+}
+
+.sync-error {
+    margin: 2px 0 0;
+    color: #FCA5A5;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.sync-error[hidden] {
+    display: none;
+}
+
 /* MOBILE */
 
 @media (max-width: 800px) {
@@ -1067,7 +1157,18 @@ footer {
     }
 
     .topbar {
+        align-items: flex-start;
         padding: 20px 0;
+    }
+
+    .brand {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    .sync-bar {
+        width: 100%;
+        justify-content: flex-start;
     }
 
     .brand::before {
