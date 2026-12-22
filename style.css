@@ -199,13 +199,13 @@ body::before {
 
 .overview {
     margin-bottom: 56px;
-    animation: rise 0.7s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
+    animation: rise 0.7s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .stat-card {
@@ -753,10 +753,6 @@ footer {
 
 .delete-modal h2 {
     margin-bottom: 10px;
-}
-
-.delete-modal h2 span {
-    color: var(--white);
 }
 
 .modal-header p {
