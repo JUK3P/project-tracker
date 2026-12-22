@@ -996,7 +996,7 @@ async function writeClientProjects(email) {
 
 function syncFailureMessage(err) {
     if (err && err.code === "permission-denied") {
-        return "Firestore blocked the sync. Add the clientProjects rule in Firebase Console.";
+        return "Firestore blocked the sync. Check that the tracker is signed in as julian.kepner@icloud.com and that the clientProjects rule is in Firebase Console.";
     }
     return "Could not sync to the client portal. Check your internet connection.";
 }

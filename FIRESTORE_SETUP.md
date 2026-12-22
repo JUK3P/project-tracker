@@ -88,8 +88,9 @@ the deploy command. If you do not have one, use Option A in the console.
 3. The header should say **Portal Sync on · your@email**.
 4. Add a test project, or click **Sync Now**. The header should say
    **Synced …**.
-5. If it says **Firestore blocked the sync**, the rule is missing or the email
-   in the rule is wrong. Publish the rule again and reload the tracker.
+5. If it says **Firestore blocked the sync**, check that the tracker is signed in
+   as `julian.kepner@icloud.com`, and check that the `clientProjects` rule is in
+   Firebase Console. Publish the rule again and reload the tracker.
 
 Then test the client side:
 
