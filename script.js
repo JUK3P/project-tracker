@@ -237,6 +237,10 @@ if (selectedStatus !== "all") {
         Edit
     </button>
 
+    <button class="invoice-project-btn" data-id="${project.id}">
+        Create Invoice
+    </button>
+
     <button class="delete-project-btn" data-id="${project.id}">
         Delete
     </button>
@@ -524,13 +528,34 @@ progressForm.addEventListener("submit", function(event) {
 
 // PROJECT BUTTONS AND FOLDER MOVEMENT
 
+function projectInvoiceUrl(project) {
+    const params = new URLSearchParams();
+    params.set("client", project.client || "");
+    params.set("email", project.email || "");
+    params.set("project", project.name || "");
+    params.set("package", project.package || "");
+    params.set("utm_source", "project_tracker");
+    return "https://juk3p.github.io/Invoice-Generator/?" + params.toString();
+}
+
+function openInvoiceForProject(id) {
+    const project = projects.find(item => item.id === id);
+    if (!project) return;
+    window.open(projectInvoiceUrl(project), "_blank", "noopener");
+}
+
 projectsContainer.addEventListener("click", function(event) {
     const editButton = event.target.closest(".edit-project-btn");
     const deleteButton = event.target.closest(".delete-project-btn");
     const detailsButton = event.target.closest(".view-details-btn");
+    const invoiceButton = event.target.closest(".invoice-project-btn");
 
     if (detailsButton) {
         openProjectDetails(Number(detailsButton.dataset.id));
+        return;
+    }
+    if (invoiceButton) {
+        openInvoiceForProject(Number(invoiceButton.dataset.id));
         return;
     }
     if (editButton) {
@@ -768,3 +793,32 @@ document.addEventListener("keydown", function(event) {
 // INITIAL LOAD
 
 renderProjects();
+
+// PREFILL NEW PROJECT FROM CONTROL CENTER INBOX
+function prefillProjectFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("new")) return;
+
+    const projectNameField = document.getElementById("project-name");
+    const clientNameField = document.getElementById("client-name");
+    const clientEmailField = document.getElementById("client-email");
+    const packageField = document.getElementById("project-package");
+
+    if (projectNameField) projectNameField.value = (params.get("project") || "").trim();
+    if (clientNameField) clientNameField.value = (params.get("client") || "").trim();
+    if (clientEmailField) clientEmailField.value = (params.get("email") || "").trim();
+
+    const wantedPackage = (params.get("package") || "").trim();
+    if (packageField && wantedPackage) {
+        const exists = Array.from(packageField.options).some(option => option.value === wantedPackage);
+        if (exists) packageField.value = wantedPackage;
+    }
+
+    openModal();
+
+    if (window.history && history.replaceState) {
+        history.replaceState(null, "", window.location.pathname);
+    }
+}
+
+prefillProjectFromUrl();

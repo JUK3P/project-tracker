@@ -291,6 +291,7 @@ body::before {
 
 .cancel-btn,
 .edit-project-btn,
+.invoice-project-btn,
 .rename-folder-btn,
 #cancel-delete,
 #cancel-folder,
@@ -315,6 +316,8 @@ body::before {
 .cancel-btn:focus-visible,
 .edit-project-btn:hover,
 .edit-project-btn:focus-visible,
+.invoice-project-btn:hover,
+.invoice-project-btn:focus-visible,
 .rename-folder-btn:hover,
 .rename-folder-btn:focus-visible,
 #cancel-delete:hover,
