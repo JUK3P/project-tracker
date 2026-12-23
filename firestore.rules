@@ -6,6 +6,7 @@ rules_version = '2';
 //   clients/{uid}          Client portal records (read by the signed-in client)
 //   revenue/{uid}          Revenue Tracker goals (read and written by its owner)
 //   clientProjects/{email} Project Tracker status (read by the client, written by Julian)
+//   promoStats/{id}        Website promo counters (public +1 only, read by Julian)
 //
 // IMPORTANT: If your Firebase Console already has other rules or collections,
 // do not replace them with this file. Add only the clientProjects block from
@@ -46,6 +47,51 @@ service cloud.firestore {
         && request.auth.token.email.lower() == email;
 
       allow write: if isOwner();
+    }
+
+    // Website promo campaign counters (promoStats/everglade25).
+    // Anyone can add 1 to one counter per write. Nobody can read the
+    // totals or change them in any other way except the owner.
+    function promoFieldsOk() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(["visits", "codeApplies", "inquiries", "updatedAt"])
+        && data.updatedAt == request.time
+        && data.get("visits", 0) is int
+        && data.get("codeApplies", 0) is int
+        && data.get("inquiries", 0) is int
+        && data.get("visits", 0) >= 0
+        && data.get("codeApplies", 0) >= 0
+        && data.get("inquiries", 0) >= 0;
+    }
+
+    function promoOneStep(beforeVisits, beforeCode, beforeInquiries) {
+      let data = request.resource.data;
+      return data.get("visits", 0) >= beforeVisits
+        && data.get("visits", 0) <= beforeVisits + 1
+        && data.get("codeApplies", 0) >= beforeCode
+        && data.get("codeApplies", 0) <= beforeCode + 1
+        && data.get("inquiries", 0) >= beforeInquiries
+        && data.get("inquiries", 0) <= beforeInquiries + 1
+        && (data.get("visits", 0) + data.get("codeApplies", 0) + data.get("inquiries", 0))
+            == beforeVisits + beforeCode + beforeInquiries + 1;
+    }
+
+    match /promoStats/{campaignId} {
+      allow read: if isOwner();
+
+      allow create: if campaignId == "everglade25"
+        && promoFieldsOk()
+        && promoOneStep(0, 0, 0);
+
+      allow update: if campaignId == "everglade25"
+        && promoFieldsOk()
+        && promoOneStep(
+            resource.data.get("visits", 0),
+            resource.data.get("codeApplies", 0),
+            resource.data.get("inquiries", 0)
+        );
+
+      allow delete: if false;
     }
 
     // Everything else is blocked.
