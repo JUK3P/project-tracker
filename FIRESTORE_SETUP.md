@@ -53,10 +53,38 @@ This is the safest way. You keep every existing rule and add only the new one.
 
 ---
 
+## Client Hub sync rule
+
+Client Hub stores its clients, deals, proposals, invoices, and notes in a
+subcollection under `clientHub/{your uid}/records`. Firestore blocks this
+until you allow it in the rules.
+
+Option A (console): in the same **Rules** tab, add this block before the last
+closing brace of `match /databases/{database}/documents {`:
+
+```
+match /clientHub/{uid}/records/{recordId} {
+  allow read, write: if request.auth != null
+                       && request.auth.uid == uid;
+}
+```
+
+What the rule does:
+
+- A signed-in user can read and write only the records under their own user ID.
+- Another signed-in account cannot see or change those records.
+- All other paths stay blocked.
+
+Click **Publish** and wait about one minute. Then open Client Hub, sign in,
+and add a test client. The sync chip should say **Synced to your account**.
+If it says **Not saved**, check that the `clientHub` rule is published.
+
+---
+
 ## Option B — Use the rules file
 
 `firestore.rules` in this repo is a complete rules file. It covers
-`clients`, `revenue`, `clientProjects`, and blocks everything else.
+`clients`, `revenue`, `clientHub`, `clientProjects`, and blocks everything else.
 
 Use this option only if the file matches your current rules. If your Firebase
 Console has other collections or rules, use Option A instead, or copy the

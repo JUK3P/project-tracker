@@ -5,6 +5,7 @@ rules_version = '2';
 // These rules cover the collections used by the Everglade tools:
 //   clients/{uid}          Client portal records (read by the signed-in client)
 //   revenue/{uid}          Revenue Tracker goals (read and written by its owner)
+//   clientHub/{uid}/records/{recordId}  Client Hub records (read and written by its owner)
 //   clientProjects/{email} Project Tracker status (read by the client, written by Julian)
 //   promoStats/{id}        Website promo counters (public +1 only, read by Julian)
 //
@@ -34,6 +35,11 @@ service cloud.firestore {
 
     // Revenue Tracker. Each signed-in user can read and write only their own goals.
     match /revenue/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Client Hub. Each signed-in user can read and write only their own records.
+    match /clientHub/{uid}/records/{recordId} {
       allow read, write: if isSignedIn() && request.auth.uid == uid;
     }
 
